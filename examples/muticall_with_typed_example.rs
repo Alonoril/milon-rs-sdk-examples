@@ -6,8 +6,10 @@ use milon_transport::http::HttpInvokeTransport;
 use std::{env, error::Error};
 use url::Url;
 
-// const DEFAULT_HTTP_RPC_URL: &str = "http://127.0.0.1:6380/milon/v1";
-const DEFAULT_HTTP_RPC_URL: &str = "http://47.84.39.153:6280/milon/v1";
+// `typed_multicall` uses BatchView (wire method 16), so the node must include
+// the batch RPC changes. Override this for a remote node with `MILON_RPC_URL`.
+const DEFAULT_HTTP_RPC_URL: &str = "http://127.0.0.1:6280/v1/rpc";
+// const DEFAULT_HTTP_RPC_URL: &str = "http://8.218.101.239:6280/v1/rpc";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
