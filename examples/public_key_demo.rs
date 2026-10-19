@@ -4,23 +4,23 @@ use milon_primitives::{B160, B256};
 use only_sdk_examples::local_ed25519_signer;
 
 fn main() {
-    let res = local_ed25519_signer(1).expect("Failed to create signer");
-    let res = local_ed25519_signer(2).expect("Failed to create signer");
-    let res = local_ed25519_signer(3).expect("Failed to create signer");
-    let res = local_ed25519_signer(4).expect("Failed to create signer");
-    let res = local_ed25519_signer(5).expect("Failed to create signer");
-    // println!("Local ED25519 signature: {:?}", res.address());
+    // let res = local_ed25519_signer(1).expect("Failed to create signer");
+    // let res = local_ed25519_signer(2).expect("Failed to create signer");
+    // let res = local_ed25519_signer(3).expect("Failed to create signer");
+    // let res = local_ed25519_signer(4).expect("Failed to create signer");
+    // let res = local_ed25519_signer(5).expect("Failed to create signer");
+    // // println!("Local ED25519 signature: {:?}", res.address());
 
-    // parse_puk();
+    parse_puk();
 }
 
 fn parse_puk() {
     let pub_key =
-        PublicKey::from_str_relaxed("AKnL4NNf3DGWZJS6cPknBuEGnVsV4A4m5tgebLHaRSZ9").unwrap();
+        PublicKey::from_str_relaxed("09bf4a7bc3a16f611c426bf51f9f318280c7a7e406b7130142f3480d397ee86700b9401ba90046f2a60eb56e5df2393e23f92e7d7f75ea57b82f112720024ac5200db7ca47cb710d5e5139b5a5901f301e210bd89094251179e0a2812e8c65954e8f4b6896652b48056407d90af3f2e072945634358318874839e4099814f7b9d6ccfbf9d6eab3b54cc03c03fe11e5eae05586456e14317bdb047355cacf0ab9c8f7bf653012d252bb68cca066944799633534089c619a8aba3d4538c20a587db34a9343bf78805124c0d427626c9603898b189fed8523bae86cb2aae961778d558b464fd6845090293a1ed2d24290b056192346102472689f077d968f8ffa27f81c4feb7e4656a62e1b736e1c13982045f53c1821a00b5aa43b1d271232c54562249f3be7af576e3522babda154a796b1135b6f8e05d9b856915a778d7aa6f67ae9c52845ad60c34904aac5ab7555ab3c7b10d519f7210a37d02ad75fdc42542aad732c9790565d7d757cdf89270abc69bd9b3b1bf23b90b690f470be404698e3678cb11de03450cb7cf9e48a5926aa9a0941531c6c7406d03dc533c2a53f824b8bd450741e8ddd59cc8b4954ba6904181e3857fd4e931ded603c8560254cd9034951b9b724884e20c959f5e4558db09855f0325946366932a2b3e0ef79949f62fd5004863c4bc186dc1f4c6ca01b30d97041208a61d2904d6dfc51a58460e48d182354e061561764fb16172aa004bd22f89e003c5c3a2be412e7b3372d5ad710a15ba87575939b16d3980aebf3c35747903dad75d6588f77c5b021a55dec4892956420179975ae70c4afdefa81c051c1e746777ef64c04b850438a495377a7a448b175c0b883119b64fcf22a1c618e6085a7fb4dd72abce9b360550cae921cb057d7572f99fe17945203f18919c6784fa34fb1a100a925a889a489cb646c188b1f96208bde4ae449307d467c066206d8f5a5b763b72c10809a349be437016aa38e42e01976ec4178a692460edcb2f857d36515a643125683165ed068e5cee99cfe30c750694847202d943ad9ef379506745ac00b48397ef081adef8b91a87a3dd98208a1e3f441c91f5d989cc2f184c67fbed4e92accb475408da3b245a99b0e89f5ac2706860eab106c26c0178a7c89e61bc347ca3f828e8b4c999a0c15ed95520735ae810b1a35503160d764263b8b72641490288f8c240369439abba7bae7b69cefdf27e51c29778a62a26048cb08d3e30a69dfe59cdad37ed8fc407bada2").unwrap();
     println!("{}", pub_key.to_string());
     let addr = Address::from_public_key(&pub_key);
     println!("{}", addr.to_string());
-    println!("{}", addr.to_string());
+    println!("bytes: {:?}", pub_key.as_bytes());
 
     let res = B256::new([
         201, 201, 8, 231, 96, 29, 12, 250, 15, 40, 134, 143, 198, 57, 248, 124, 188, 3, 54, 84,
