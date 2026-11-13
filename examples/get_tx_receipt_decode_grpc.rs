@@ -13,7 +13,7 @@ use tracing::{Level, info};
 // const DEFAULT_GRPC_URL: &str = "http://127.0.0.1:50051";
 const DEFAULT_GRPC_URL: &str = "http://8.218.101.239:50051";
 // const DEFAULT_TX_HASH_BS58: &str = "B7UyYPhBC1pwvrhkQ5WSQhq2FA3aGfcpsL7U95ABJhgz";
-const DEFAULT_TX_HASH_BS58: &str = "B7UyYPhBC1pwvrhkQ5WSQhq2FA3aGfcpsL7U95ABJhgz";
+const DEFAULT_TX_HASH_BS58: &str = "7mt2H86Dsuf4shYLAzKHDJLh9ddsktaDa9hfsdWQ8yib";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
@@ -23,7 +23,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let chain_state = provider.get_chain_head().await?;
     info!("chain_head: {:?}", chain_state);
 
-    // get_transaction_history(&provider).await?;
+    get_transaction_history(&provider).await?;
 
     Ok(())
 }
