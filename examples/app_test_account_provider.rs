@@ -1,21 +1,24 @@
 use infra_core::map_err_logged;
+use infra_tracing::tests::setup_logger;
 use milon_client::{
-    self as sdk, AccountProviderExt, TokenProviderExt, WalletFiller, account::VoteProposal, token,
+    self as sdk, AccountProviderExt, TokenProviderExt, WalletFiller, account::VoteProposal,
+    reliable_grpc_transport, token,
 };
 use milon_crypto::hash32_hasher;
 use milon_idl_core::{Bitmap64 as IdlBitmap64, Method, Signer as ChainSigner, WriteMethod};
 use milon_local_wallet::{LocalWallet, MultisigSlot, Signer};
 use milon_primitives::{AccountAuthorization, B256, ChainId, SigningPlan};
-use milon_provider::{IdlProviderExt, TransactionRequest};
+use milon_provider::{IdlProviderExt, ProviderBuilder, TransactionRequest};
+use milon_rpc_client::RpcClient;
+use milon_transport::grpc::GrpcInvokeTransport;
 use only_sdk_examples::{
-    DemoRpc, decode_print::print_transaction_history, errors::ExmErr, local_ed25519_signer,
-    wait_for_get_txn,
+    DemoRpc, build_grpc_config, decode_print::print_transaction_history, errors::ExmErr,
+    local_ed25519_signer, wait_for_get_txn,
 };
 use std::{error::Error, time::Duration};
 use tokio::time;
 
-// const DEFAULT_HTTP_RPC_URL: &str = "http://127.0.0.1:6280/milon/v1";
-const DEFAULT_HTTP_RPC_URL: &str = "http://47.84.39.153:6280/milon/v1";
+const DEFAULT_GRPC_URL: &str = "https://dev-api-grpc.milonlabs.com:443";
 
 async fn create_account(rpc: &DemoRpc) -> Result<(), Box<dyn Error>> {
     let provider = &rpc.provider;
@@ -29,20 +32,20 @@ async fn create_account(rpc: &DemoRpc) -> Result<(), Box<dyn Error>> {
         .claim_faucet_with_cooldown_remaining()
         .await
         .map_err(map_err_logged!(ExmErr::ClaimFaucetWithCooldownRemaining))?;
-    println!("claim_faucet result: {res:?}");
+    tracing::info!("claim_faucet result: {res:?}");
 
-    let res = provider
-        .create_account()
-        .await
-        .map_err(map_err_logged!(ExmErr::CreateAccountErr))?;
-    println!("Created account tx_hash: {res}");
-    time::sleep(Duration::from_secs(1)).await;
-
-    let account = provider
-        .account(owner)
-        .await
-        .map_err(map_err_logged!(ExmErr::AccountErr))?;
-    println!("Created account = {account:?}");
+    // let res = provider
+    //     .create_account()
+    //     .await
+    //     .map_err(map_err_logged!(ExmErr::CreateAccountErr))?;
+    // println!("Created account tx_hash: {res}");
+    // time::sleep(Duration::from_secs(1)).await;
+    //
+    // let account = provider
+    //     .account(owner)
+    //     .await
+    //     .map_err(map_err_logged!(ExmErr::AccountErr))?;
+    // println!("Created account = {account:?}");
     Ok(())
 }
 
@@ -539,10 +542,16 @@ async fn list_active_votes(rpc: &DemoRpc) -> Result<(), Box<dyn Error>> {
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    let rpc = DemoRpc::connect(DEFAULT_HTTP_RPC_URL)?;
+    let _ss = setup_logger(tracing::Level::INFO)?;
+    let config = build_grpc_config(DEFAULT_GRPC_URL.to_owned())?;
+    let transport = GrpcInvokeTransport::connect(config).await?;
+    let client = RpcClient::builder().transport(reliable_grpc_transport(transport), false);
+    let rpc = DemoRpc {
+        provider: ProviderBuilder::new().connect_client(client),
+    };
 
     // list_signers(&rpc).await?;
-    // create_account(&rpc).await?;
+    create_account(&rpc).await?;
     // create_multisig(&rpc).await?;
     // add_signer(&rpc).await?;
     // add_signers(&rpc).await?;
@@ -561,7 +570,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     // println!(">>>>>>multisig_on_chain res: {res:?}");
     // list_signers(&rpc).await?;
 
-    list_active_votes(&rpc).await?;
+    // list_active_votes(&rpc).await?;
     // list_signers(&rpc).await?;
     Ok(())
 }
