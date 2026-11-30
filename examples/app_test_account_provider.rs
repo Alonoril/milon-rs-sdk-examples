@@ -18,7 +18,7 @@ use only_sdk_examples::{
 use std::{error::Error, time::Duration};
 use tokio::time;
 
-const DEFAULT_GRPC_URL: &str = "https://dev-api-grpc.milonlabs.com:443";
+const DEFAULT_GRPC_URL: &str = "http://dev-node4.milonlabs.com:50051";
 
 async fn create_account(rpc: &DemoRpc) -> Result<(), Box<dyn Error>> {
     let provider = &rpc.provider;

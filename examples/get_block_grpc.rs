@@ -10,7 +10,8 @@ use only_sdk_examples::{
 use std::{env, error::Error};
 use tracing::{Level, info};
 
-const DEFAULT_GRPC_URL: &str = "http://8.218.101.239:50051";
+const DEFAULT_GRPC_URL: &str = "http://dev-node4.milonlabs.com:50051";
+// const DEFAULT_GRPC_URL: &str = "http://8.218.101.239:50051";
 // const DEFAULT_GRPC_URL: &str = "http://47.238.69.82:50051";
 // const DEFAULT_GRPC_URL: &str = "http://127.0.0.1:50051";
 
