@@ -38,17 +38,17 @@ cargo --version
 `Cargo.toml` 使用本地 path dependency，因此需要保持下面的目录关系：
 
 ```text
-milon-labs/
-├── Milon/
-├── milon-rust-sdk/
-│   ├── milon-sdk-rs/
-│   └── only-sdk-examples/
+app-milon/
+├── app-infra/
+├── milon-sdk-rust/
+└── only-sdk-examples/
 ```
 
 示例仓库依赖：
 
-- `../milon-sdk-rs/{idl-core,idl-macro,local-wallet,provider,primitives,rpc-client,transport,milon-client}`
-- `../../Milon/crates/{wallet,crypto}`
+- `../milon-sdk-rust/{idl-core,idl-macro,local-wallet,provider,primitives,rpc-client,transport,milon-client}`
+- `../app-infra/{infra-core,infra-tracing}`，以及 SDK 使用的 `../app-infra/client-common`
+- MilonLabs 的 `milon-crates` Git 仓库（`v0.1.0`），提供 `milon_wallet` 和 `milon_crypto`
 
 如果只复制 `only-sdk-examples`，这些路径会失效。请在上述工作区结构中运行命令。
 
@@ -554,7 +554,7 @@ MILON_RPC_URL='http://127.0.0.1:6280/milon/v1' \
 
 ## 相关目录
 
-- SDK 实现：[`../milon-sdk-rs`](../milon-sdk-rs)
+- SDK 实现：[`../milon-sdk-rust`](../milon-sdk-rust)
 - 示例代码：[`examples/`](examples/)
 - 公共辅助代码：[`src/lib.rs`](src/lib.rs)
 - Cargo 配置：[`Cargo.toml`](Cargo.toml)
