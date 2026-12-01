@@ -47,7 +47,8 @@ app-milon/
 示例仓库依赖：
 
 - `../milon-sdk-rust/{idl-core,idl-macro,local-wallet,provider,primitives,rpc-client,transport,milon-client}`
-- `../app-infra/{infra-core,infra-tracing}`，以及 SDK 使用的 `../app-infra/client-common`
+- `../app-infra/{infra-core,infra-tracing}`
+- SDK 的 `client-common` 由 Cargo 从 [`app-infra` 的 `main` 分支](https://github.com/Alonoril/app-infra/tree/main/client-common)获取
 - MilonLabs 的 `milon-crates` Git 仓库（`v0.1.0`），提供 `milon_wallet` 和 `milon_crypto`
 
 如果只复制 `only-sdk-examples`，这些路径会失效。请在上述工作区结构中运行命令。
