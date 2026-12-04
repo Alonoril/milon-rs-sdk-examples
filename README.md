@@ -464,12 +464,12 @@ cargo run --example app_account_multisig_on_chain
 
 该示例把流程拆成：
 
-1. 计算待执行指令的 intent hash。
-2. 由不同投票 signer 调用 `vote_init` 和 `vote`。
-3. 查询 `vote_info`，确认权重达到 threshold。
-4. 使用 relayer/payer 提交 `send_voted_transaction`。
+1. 从节点读取链 ID，再用原始 packed 指令和授权位图计算 `proposal_hash`。
+2. 首位 signer 调用 `vote_init(proposal)`，后续 signer 调用 `vote(proposal_hash)`。
+3. 查询 `get_vote`，核对 `proposal_tx_hash` 与首票交易哈希，并确认权重达到 threshold。
+4. 使用 relayer/payer 提交 `send_voted_transaction`，通过执行回执中的 `VoteExecuted` 确认结果。
 
-这是会真实写链的复杂示例，运行前应确认账户、投票 signer、relayer 和 RPC 状态。
+示例在测试节点生成新的 FN-DSA 签名者，为多签账户和 relayer 领取测试币，并创建 2-of-2 多签账户。执行阶段向 relayer 转移 1 个最小单位的 MIL。
 
 ### 10.3 BLS 聚合签名
 

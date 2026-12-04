@@ -1,13 +1,11 @@
 use infra_core::map_err_logged;
 use infra_tracing::tests::setup_logger;
 use milon_client::{
-    self as sdk, AccountProviderExt, TokenProviderExt, WalletFiller, account::VoteProposal,
-    reliable_grpc_transport, token,
+    self as sdk, AccountProviderExt, TokenProviderExt, WalletFiller, reliable_grpc_transport, token,
 };
-use milon_crypto::hash32_hasher;
-use milon_idl_core::{Bitmap64 as IdlBitmap64, Method, Signer as ChainSigner, WriteMethod};
+use milon_idl_core::{Method, Signer as ChainSigner};
 use milon_local_wallet::{LocalWallet, MultisigSlot, Signer};
-use milon_primitives::{AccountAuthorization, B256, ChainId, SigningPlan};
+use milon_primitives::{AccountAuthorization, SigningPlan};
 use milon_provider::{IdlProviderExt, ProviderBuilder, TransactionRequest};
 use milon_rpc_client::RpcClient;
 use milon_transport::grpc::GrpcInvokeTransport;
@@ -17,6 +15,9 @@ use only_sdk_examples::{
 };
 use std::{error::Error, time::Duration};
 use tokio::time;
+
+#[path = "app_test_account_provider/vote.rs"]
+mod vote;
 
 const DEFAULT_GRPC_URL: &str = "http://dev-node4.milonlabs.com:50051";
 
@@ -315,231 +316,6 @@ async fn set_signer_weight(rpc: &DemoRpc) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-async fn vote_init(
-    rpc: &DemoRpc,
-    wallet: &LocalWallet,
-    proposal: VoteProposal,
-    intent_hash: B256,
-) -> Result<(), Box<dyn Error>> {
-    let provider = &rpc.provider;
-    // let account_signer = local_ed25519_signer(1)?;
-    // let pk2_signer = local_ed25519_signer(12)?;
-    // let pk3_signer = local_ed25519_signer(13)?;
-    // let owner = account_signer.address();
-    //
-    // let slots = vec![
-    //     MultisigSlot::new(0, account_signer),
-    //     MultisigSlot::with_weight(2, 2, pk2_signer),
-    //     MultisigSlot::with_weight(3, 3, pk3_signer),
-    // ];
-    //
-    // let wallet = LocalWallet::new_multisig(owner, slots, 5)?;
-    let (wallet, owner) = (wallet.clone(), wallet.default_account());
-    let provider = provider.with_wallet_filler(WalletFiller::new(wallet));
-
-    let res = provider
-        .claim_faucet_with_cooldown_remaining()
-        .await
-        .map_err(map_err_logged!(ExmErr::ClaimFaucetWithCooldownRemaining))?;
-    println!("claim_faucet result: {res:?}");
-    if res.is_some() {
-        time::sleep(Duration::from_secs(1)).await;
-    }
-
-    let res = provider
-        .vote_init(intent_hash, proposal)
-        .await
-        .map_err(map_err_logged!(ExmErr::VoteInitErr))?;
-    println!("vote_init tx_hash: {res}");
-    time::sleep(Duration::from_secs(1)).await;
-
-    let vote_info = provider
-        .get_vote(owner, intent_hash)
-        .await
-        .map_err(map_err_logged!(ExmErr::GetVoteErr))?;
-    println!("vote_init vote_info = {vote_info:?}");
-
-    Ok(())
-}
-
-async fn vote(
-    rpc: &DemoRpc,
-    wallet: &LocalWallet,
-    intent_hash: B256,
-) -> Result<(), Box<dyn Error>> {
-    let provider = &rpc.provider;
-    // let account_signer = local_ed25519_signer(1)?;
-    // let pk2_signer = local_ed25519_signer(12)?;
-    // let pk3_signer = local_ed25519_signer(13)?;
-    // let owner = account_signer.address();
-    //
-    // let slots = vec![
-    //     MultisigSlot::new(0, account_signer),
-    //     MultisigSlot::with_weight(2, 2, pk2_signer),
-    //     MultisigSlot::with_weight(3, 3, pk3_signer),
-    // ];
-    // let wallet = LocalWallet::new_multisig(owner, slots, 5)?;
-    let (wallet, owner) = (wallet.clone(), wallet.default_account());
-    let provider = provider.with_wallet_filler(WalletFiller::new(wallet));
-
-    let res = provider
-        .claim_faucet_with_cooldown_remaining()
-        .await
-        .map_err(map_err_logged!(ExmErr::ClaimFaucetWithCooldownRemaining))?;
-    println!("claim_faucet result: {res:?}");
-    if res.is_some() {
-        time::sleep(Duration::from_secs(1)).await;
-    }
-
-    let res = provider
-        .vote(intent_hash)
-        .await
-        .map_err(map_err_logged!(ExmErr::VoteErr))?;
-    println!("vote tx_hash: {res}");
-    time::sleep(Duration::from_secs(1)).await;
-
-    let vote_info = provider
-        .get_vote(owner, intent_hash)
-        .await
-        .map_err(map_err_logged!(ExmErr::GetVoteErr))?;
-    println!("vote vote_info = {vote_info:?}");
-    Ok(())
-}
-
-enum VoteKind {
-    Init,
-    Vote,
-    Info,
-    Submit,
-}
-
-async fn multisig_on_chain(rpc: &DemoRpc, kind: VoteKind) -> Result<(), Box<dyn Error>> {
-    let account_signer = local_ed25519_signer(1)?;
-    let pk2_signer = local_ed25519_signer(12)?;
-    let pk3_signer = local_ed25519_signer(13)?;
-    let owner = account_signer.address();
-
-    let slots = vec![
-        MultisigSlot::new(0, account_signer),
-        MultisigSlot::with_weight(2, 2, pk2_signer),
-        MultisigSlot::with_weight(3, 3, pk3_signer),
-    ];
-
-    let wallet = LocalWallet::new_multisig(owner, slots, 5)?;
-
-    let ix = sdk::account::SetSignerWeight {
-        owner: ChainSigner::new(owner),
-        index: 2,
-        weight: 4,
-    };
-    let (_packed_ix, proposal, intent_hash) = build_vote_proposal(ix.clone())?;
-
-    match kind {
-        VoteKind::Init => vote_init(rpc, &wallet, proposal, intent_hash).await,
-        VoteKind::Vote => vote(rpc, &wallet, intent_hash).await,
-        VoteKind::Submit => submit_after_multisig_on_chain(rpc, &wallet, ix).await,
-        VoteKind::Info => {
-            let vote_info = rpc
-                .provider
-                .get_vote(owner, intent_hash)
-                .await
-                .map_err(map_err_logged!(ExmErr::GetVoteErr))?;
-            println!("vote_init vote_info = {vote_info:?}");
-            Ok(())
-        },
-    }
-}
-
-async fn submit_after_multisig_on_chain<M: WriteMethod + Send + 'static>(
-    rpc: &DemoRpc,
-    wallet: &LocalWallet,
-    ix: M,
-) -> Result<(), Box<dyn Error>> {
-    let owner = wallet.default_account();
-    let account_signer = local_ed25519_signer(1)?;
-    let pk2_signer = local_ed25519_signer(12)?;
-    let pk3_signer = local_ed25519_signer(13)?;
-    let relayer_signer = local_ed25519_signer(2)?;
-    let slots = vec![
-        MultisigSlot::new(0, account_signer),
-        MultisigSlot::with_weight(2, 2, pk2_signer),
-        MultisigSlot::with_weight(3, 3, pk3_signer),
-    ];
-    let payer = relayer_signer.address();
-    let mut payer_wallet = LocalWallet::new(relayer_signer);
-    payer_wallet.register_multisig(owner, 5, slots)?;
-    let provider = rpc
-        .provider
-        .with_wallet_filler(WalletFiller::new(payer_wallet));
-
-    let res = provider
-        .claim_faucet_with_cooldown_remaining()
-        .await
-        .map_err(map_err_logged!(ExmErr::ClaimFaucetWithCooldownRemaining))?;
-    println!("claim_faucet result: {res:?}");
-    if res.is_some() {
-        time::sleep(Duration::from_secs(1)).await;
-    }
-
-    let plan = SigningPlan::new(payer)
-        .authorize(AccountAuthorization::new(owner, vec![0]))
-        .authorize(AccountAuthorization::new(payer, Vec::new()).with_payer());
-    let request = TransactionRequest::from_method(ix)?
-        .with_payer(payer)
-        .with_signing_plan(plan);
-    let tx_hash = provider
-        .send_voted_transaction(request)
-        .await
-        .map_err(map_err_logged!(ExmErr::SendVotedTransactionErr))?;
-    println!("submit_after_vote tx_hash: {tx_hash}");
-
-    let raw: Vec<u8> = wait_for_get_txn(&provider, tx_hash).await?;
-    let history = sdk::decode_transaction_history(&raw)?;
-    print_transaction_history(&history);
-    Ok(())
-}
-
-fn build_vote_proposal(
-    // owner: Address,
-    ix: sdk::account::SetSignerWeight,
-) -> Result<(milon_primitives::PackedInstruction, VoteProposal, B256), Box<dyn Error>> {
-    let proposal_instruction = ix.pack()?;
-    let proposal = sdk::account::VoteProposal {
-        instructions: vec![proposal_instruction.as_slice().to_vec()],
-        auth_bit: IdlBitmap64::from_raw(1),
-    };
-    let intent_hash = compute_vote_intent_hash(&proposal_instruction);
-    Ok((proposal_instruction, proposal, intent_hash))
-}
-
-fn compute_vote_intent_hash(proposal_instruction: &milon_primitives::PackedInstruction) -> B256 {
-    let instruction_hash = proposal_instruction.ix_hash(ChainId::new(900_000_001));
-    let mut hasher = hash32_hasher(b"milon.ix-auth.batch.v1");
-    hasher.update(instruction_hash.as_ref());
-    hasher.update(instruction_hash.as_ref());
-    B256::new(*hasher.finalize().as_bytes())
-}
-
-async fn list_active_votes(rpc: &DemoRpc) -> Result<(), Box<dyn Error>> {
-    let provider = &rpc.provider;
-    let owner_signer = local_ed25519_signer(1)?;
-    let owner = owner_signer.address();
-
-    let infos = provider
-        .list_active_votes(owner)
-        .await
-        .map_err(map_err_logged!(ExmErr::ListActiveVotesErr))?;
-    println!("active votes: {}", infos.len());
-    for info in infos {
-        println!(
-            "vote info intent_hash: {} {} {} {}",
-            info.0.intent_hash, info.0.source_tx_hash, info.2, info.0.expires_at_ms
-        );
-    }
-
-    Ok(())
-}
-
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
     let _ss = setup_logger(tracing::Level::INFO)?;
@@ -559,18 +335,11 @@ async fn main() -> Result<(), Box<dyn Error>> {
     // remove_signer(&rpc).await?;
     // set_signer_weight(&rpc).await?;
 
-    // vote_init(&rpc).await?;
-    // time::sleep(Duration::from_secs(6)).await;
-    // vote(&rpc).await?;
-
-    // submit_after_vote(&rpc).await?;
-
-    // list_signers(&rpc).await?;
-    // let res = multisig_on_chain(&rpc, VoteKind::Submit).await;
-    // println!(">>>>>>multisig_on_chain res: {res:?}");
-    // list_signers(&rpc).await?;
-
-    // list_active_votes(&rpc).await?;
+    // vote::multisig_on_chain(&rpc, vote::VoteKind::Init).await?;
+    // vote::multisig_on_chain(&rpc, vote::VoteKind::Vote).await?;
+    // vote::multisig_on_chain(&rpc, vote::VoteKind::Info).await?;
+    // vote::multisig_on_chain(&rpc, vote::VoteKind::Submit).await?;
+    // vote::list_active_votes(&rpc).await?;
     // list_signers(&rpc).await?;
     Ok(())
 }
@@ -594,61 +363,6 @@ async fn list_signers(rpc: &DemoRpc) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-// async fn multisig_on_chain(rpc: &DemoRpc) -> Result<(), Box<dyn Error>> {
-//     let provider = &rpc.provider;
-//     let account_signer = local_ed25519_signer(1)?;
-//     let pk2_signer = local_ed25519_signer(12)?;
-//     let pk3_signer = local_ed25519_signer(13)?;
-//     let owner = account_signer.address();
-//
-//     let ix = sdk::account::SetSignerWeight {
-//         owner: ChainSigner::new(owner),
-//         index: 2,
-//         weight: 4,
-//     };
-//     let (_packed_ix, proposal, intent_hash) = build_vote_proposal(ix.clone())?;
-//
-//     let slots = vec![
-//         // MultisigSlot::new(0, account_signer),
-//         MultisigSlot::with_weight(2, 2, pk2_signer),
-//         MultisigSlot::with_weight(3, 3, pk3_signer),
-//     ];
-//
-//     let wallet = LocalWallet::new_multisig(owner, slots, 5)?;
-//     let provider = provider.with_wallet_filler(WalletFiller::new(wallet));
-//
-//     let res = provider.claim_faucet_with_cooldown_remaining().await?;
-//     println!("claim_faucet result: {res:?}");
-//     if res.is_some() {
-//         time::sleep(Duration::from_secs(1)).await;
-//     }
-//
-//     // // vote init
-//     // let res = provider.vote_init(intent_hash, proposal).await?;
-//     // println!("vote_init tx_hash: {res}");
-//     // time::sleep(Duration::from_secs(1)).await;
-//
-//     let vote_info = provider.vote_info(owner, intent_hash).await?;
-//     println!("vote vote_info = {vote_info:?}");
-//     // if vote_info.2 {
-//     //     submit_after_multisig_on_chain(rpc, ix.clone()).await?;
-//     //     return Ok(());
-//     // }
-//
-//     // // sleep 6's
-//     // time::sleep(Duration::from_secs(6)).await;
-//
-//     // vote
-//     let res = provider.vote(intent_hash).await?;
-//     println!("vote tx_hash: {res}");
-//     time::sleep(Duration::from_secs(5)).await;
-//
-//     let vote_info = provider.vote_info(owner, intent_hash).await?;
-//     if vote_info.2 {
-//         submit_after_multisig_on_chain(rpc, ix).await?;
-//     }
-//     Ok(())
-// }
 async fn transfer_from_with_ixs(rpc: &DemoRpc) -> Result<(), Box<dyn Error>> {
     let provider = &rpc.provider;
     let token = local_ed25519_signer(b'E')?;
